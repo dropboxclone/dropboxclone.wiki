@@ -96,3 +96,10 @@ public class MsgAction implements MessageListener<...>{
 }
 ```
 The idea is to basically ignore `WatchDir` notification for the paths in the `message` while it is being downloaded from the cloud, thus not triggering any echo messages.   
+
+##Discussion 9
+To expose add/delete functionality via REST API.
+###Spring or Spark?
+Hazelcast has an inbuilt interface to Spring.  
+On the other hand Spark is a less complex HTTP service framework.  
+Looking at some of the example code on [Spark website](http://sparkjava.com/) we realized, it amazingly simple and easy to use. So we decided to use Spark.
