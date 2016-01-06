@@ -81,3 +81,18 @@ Previously to avoid infinite loop we had used a simple trick (on message not edi
 **Issue** Suppose you copy a big file into the shared directory. This process takes some significant amount of time, and triggers a lot of WatchDir notification. For each WatchDir notification we update the cloud version and send message to the peers. Now a peer on receiving a message downloads file from cloud, and triggers its own message. The original sender would receive this message. Now if the file being transferred was small, OS would have completed the file editing process by the time we receive this message, and this message would have no further effect.  
 But since the file is big OS hasn't finished moving the file, and in the middle of that we receive this message. We compare it the cloud version, and it will be different since some new changes have been made by the OS which haven't been yet updated on the cloud. Thus we revert back to some previous state, and OS is not able to do its job of correctly copying the file.  
 Eventually every peer has the same copy of the file, but this is very different from the original file. In some cases it may be truncated or even corrupted. This essentially occurs due to a premature echo of the message send by the initial peer. And so we refer to this problem as the "echo problem".   
+
+##Discussion 8
+###Solution to Echo Problem
+We describe a simple solution for the problem. We create a Set of paths called `dontWatch` set, which contains a set of path which will be ignored by the `WatchDir` serivce (`WatchDir` will test every notification if it is contained in the `dontWatch` set, and if yes it will not send message about this event to other peers).  
+Now initially the `dontWatch` set is empty (we essentially want to track all paths), but as soon as we receive a message before starting any processing in the `onMessage` method we put the path received in the message in this `dontWatch` set, and just before returning from the `onMessage` method we remove this path from the set.  
+```Java
+public class MsgAction implements MessageListener<...>{
+    public void onMessage(Message<...> msg){
+        //add path contained in msg to dontWatch
+        //business logic
+        //remove path from dontWatch
+    }
+}
+```
+The idea is to basically ignore `WatchDir` notification for the paths in the `message` while it is being downloaded from the cloud, thus not triggering any echo messages.   
