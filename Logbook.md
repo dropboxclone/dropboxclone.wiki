@@ -27,11 +27,30 @@ Clearly hazelcast takes care of a lot of our worries.
 Adding web-interface should not be very difficult. We'll first focus on the basic service and once done worry about web-interface.
 
 ##Discussion 2
-We implemented a very crude version of the distributed data structure to share the file.  [[Source](https://github.com/dropboxclone/dropboxclone/tree/bf9e5d7c2bc466b6c6388dbb26f7889e81a270ab). Details are documented in [README](https://github.com/dropboxclone/dropboxclone/blob/bf9e5d7c2bc466b6c6388dbb26f7889e81a270ab/README.md).]
+We implemented a very basic version of the distributed data structure to share the file list.  [[Source](https://github.com/dropboxclone/dropboxclone/tree/bf9e5d7c2bc466b6c6388dbb26f7889e81a270ab). Details are documented in [README](https://github.com/dropboxclone/dropboxclone/blob/bf9e5d7c2bc466b6c6388dbb26f7889e81a270ab/README.md). Important to note that the list contains only the name of the file and not the contents themselves]
 ###How to get missing files?
 Our cluster contains several nodes and a shared file list. All nodes entering the cluster will have access to the shared file list.  
-As discussed before, node will get files that are present in the shared list but not in the local file system from its peers. But from which peer exactly?
+As discussed before, a node will get files that are present in the shared list but not in the local file system from its peers. But from which peer exactly?
 *Idea* Pick any peer at random and demand file from it. If it has the file, well and good. Else it does the same thing - i.e. - picks somebody else.  
 Sounds easy? But there are corner cases:
 * New peer picked should not pick previously picked peers.
 * What happens if nobody has the file (file got deleted in between) ? - Infinite loop
+
+##Discussion 3
+###Roadblock
+It requires significant work to get missing files from the peers, and to ensure everybody has the same version all the time and every thing is correctly synced. Some non-trivial algorithm/technique needs to be applied.
+###Solution
+We have a way to share data with all peers simultaneously : Hazelcast [`IMap`](http://docs.hazelcast.org/docs/3.5/javadoc/com/hazelcast/core/IMap.html) - this was used to share the file list.  
+And we had imposed the condition the file list should not contain the file contents. But why? - No fundamental restriction.
+**So share the file contents as well in the distributed data structure**. This solves a lot of our problems:
+* On initial connect:
+ * Get everything from the shared memory.
+ * **In case Conflicts?** 
+   * **Simple Strategy** : Version in the cloud (shared memory) is correct.  
+    * Overwrite local files in case of conflict.
+ * Add any extra files to shared memory.
+   * Send message to peers, specifying file location in shared memory.
+    * On message, peers directly retrieve this extra file from shared memory. *Everybody synced!* 
+
+We implemented this simple idea. [Source: [sharing branch](https://github.com/dropboxclone/dropboxclone/tree/sharing). [README](https://github.com/dropboxclone/dropboxclone/blob/sharing/README.md)]. We also made a [video](https://youtu.be/n-lrRLQGPTw) demonstrating this basic sharing on initial connect operation. (We did not implemented the messaging part yet. So files are synced from the cloud and new files are added, but peers are not notified. So they the old peers fall out of sync. But any new peer will download the "correct" version from the cloud. Also changes to the file system need are not tracked so after any change in the local files are not synced).  
+So we need to add two more services - messaging and directory watching.
