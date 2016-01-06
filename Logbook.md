@@ -1,6 +1,6 @@
 #Discussion's Logbook
 Discussions that took place during building the program while @ INSA are summarized.  
-(All future will also be logged here instead of the blog)
+(All future will also be logged here instead of the [blog](http://dropboxclone.blogspot.in/))
 
 ##Discussion 1
 ###Deciding on tools
@@ -112,4 +112,4 @@ And this seeming unlikely situation does happen reasonably often (to get noticed
 One solution to this is, there should be any of these gap periods between messages when path is not in `dontWatch`. We may be tempted to think that this can be achieved by not removing path at the end `onMessage` but at the start of next `onMessage`. But this is not good, because if there is no subsequent message (atleast for some significant amount of time then this path will not be watched and all edits made by users/OS will go unnoticed).  
 **Our solution** We proposed that at the end of each `onMessage` don't out right remove path from `dontWatch` set. But instead set a timer of some time (large enough time to pass any impending `WatchDir` notification) say 200 ms to do that. In this way if there is no message for the same path in the immediate future, we don't block notification for this path for too long.  
 But if there is an immediate message (with the same path within 200ms) it first stops the timer (so that path is not removed), continues it own job and at the end sets a timer like before.  
-This solutions seems ok and we haven't seen any counter case yet. [see in code](https://github.com/dropboxclone/dropboxclone/blob/0.1.0/src/main/java/dfs/MsgAction.java#L110-L158)
+This solutions seems ok and we haven't seen any counter case yet. [[see in code](https://github.com/dropboxclone/dropboxclone/blob/0.1.0/src/main/java/dfs/MsgAction.java#L110-L158)]
