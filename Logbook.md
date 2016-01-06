@@ -53,4 +53,15 @@ And we had imposed the condition the file list should not contain the file conte
     * On message, peers directly retrieve this extra file from shared memory. *Everybody synced!* 
 
 We implemented this simple idea. [Source: [sharing branch](https://github.com/dropboxclone/dropboxclone/tree/sharing). [README](https://github.com/dropboxclone/dropboxclone/blob/sharing/README.md)]. We also made a [video](https://youtu.be/n-lrRLQGPTw) demonstrating this basic sharing on initial connect operation. (We did not implemented the messaging part yet. So files are synced from the cloud and new files are added, but peers are not notified. So they the old peers fall out of sync. But any new peer will download the "correct" version from the cloud. Also changes to the file system need are not tracked so after any change in the local files are not synced).  
-So we need to add two more services - messaging and directory watching.
+So we need to add two more services - **messaging** and **directory watching**.
+
+##Discussion 4
+###Messaging
+Sending broadcast messages to all nodes is really simple using Hazelcast [`ITopic`](http://docs.hazelcast.org/docs/3.5/javadoc/com/hazelcast/core/ITopic.html). All subscribe to some common topic and add messageListener on that topic to react to any incoming messages. We had played around a bit on messaging between peers in this [repo](https://github.com/dropboxclone/messaging_demo).
+###Directory Watch
+Java7+ has a [`WatchService`](https://docs.oracle.com/javase/7/docs/api/java/nio/file/WatchService.html) API to track a given directory. It was initially difficult to figure out how to exactly use this API, but going through the code in this [tutorial](https://docs.oracle.com/javase/tutorial/essential/io/notification.html) made stuff very clear. (*Declaration*: We have almost copied the code with some modifications and adding glues to integrate with our program).  
+
+After adding these two service we wired up everything. The Watch Service triggers messages to other nodes about the change, and on receiving message from others we update our local copy of the file.  
+
+We were in the [messaging branch](https://github.com/dropboxclone/dropboxclone/tree/messaging) at this stage.
+
