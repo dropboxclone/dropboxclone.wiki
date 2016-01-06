@@ -65,3 +65,9 @@ After adding these two service we wired up everything. The Watch Service trigger
 
 We were in the [messaging branch](https://github.com/dropboxclone/dropboxclone/tree/messaging) at this stage.
 
+##Discussion 5
+After debugging the minor issues we faced one major issue - While adding/editing a file the connected peers go into a infinite loop.  
+**Issue** Suppose some edit is made on one peer, its WatchDir triggers msg to other peer(s). Other peers on receiving a msg edit their file and thus trigger WatchDir on them, which then send msg to other peer(s) ,and this cycle continues infinitely.  
+**Solution** The issue arises because WatchDir triggers Msg trigger WatchDir triggers Msg triggers ... One easy solution is that once a msg has triggered WatchDir it will not trigger any more msgs. But mapping WatchDir events and msgs reliably all the time is not an easy problem (lot of reasons for this - for example one edit msg may trigger n (n>=1) number of WatchDir events).  
+Another easy solution that came to mind is that - on receiving msg, don't blindly copy from shared memory (which will trigger WatchDir). First check if the cloud version and the local version are the same, and if so don't touch the local version (thus not triggering any further WatchDir notifications).  [comparing files can be efficiently done using hashing, but at present we haven't implemented that in code].  
+It can be clearly seen that we will not get caught in an infinite loop in this case. (Although this solution will cause a major problem of "echo" that we will describe later).    
